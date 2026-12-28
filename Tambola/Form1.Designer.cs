@@ -40,6 +40,7 @@ namespace Tambola
             panelGrid = new TableLayoutPanel();
             lblCurrentNumber = new Label();
             tlpRight = new TableLayoutPanel();
+            lblPhrase = new Label();
             lblRecentTitle = new Label();
             tlpRecent = new TableLayoutPanel();
             autoDrawTimer = new System.Windows.Forms.Timer(components);
@@ -136,7 +137,7 @@ namespace Tambola
             lblHints.Margin = new Padding(32, 10, 3, 0);
             lblHints.Name = "lblHints";
             lblHints.TabIndex = 5;
-            lblHints.Text = "Space: draw   A: auto   R: reset   D: dark   M: mute   F11: big screen";
+            lblHints.Text = "Space: draw   A: auto   R: reset   D: dark   P: phrases   M: mute   F11: big screen";
             //
             // panelGrid
             //
@@ -170,15 +171,25 @@ namespace Tambola
             tlpRight.ColumnCount = 1;
             tlpRight.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100F));
             tlpRight.Controls.Add(lblCurrentNumber, 0, 0);
-            tlpRight.Controls.Add(lblRecentTitle, 0, 1);
-            tlpRight.Controls.Add(tlpRecent, 0, 2);
+            tlpRight.Controls.Add(lblPhrase, 0, 1);
+            tlpRight.Controls.Add(lblRecentTitle, 0, 2);
+            tlpRight.Controls.Add(tlpRecent, 0, 3);
             tlpRight.Dock = DockStyle.Fill;
             tlpRight.Name = "tlpRight";
-            tlpRight.RowCount = 3;
-            tlpRight.RowStyles.Add(new RowStyle(SizeType.Percent, 70F));
+            tlpRight.RowCount = 4;
+            tlpRight.RowStyles.Add(new RowStyle(SizeType.Percent, 58F));
+            tlpRight.RowStyles.Add(new RowStyle(SizeType.Percent, 14F));
             tlpRight.RowStyles.Add(new RowStyle(SizeType.AutoSize));
-            tlpRight.RowStyles.Add(new RowStyle(SizeType.Percent, 30F));
+            tlpRight.RowStyles.Add(new RowStyle(SizeType.Percent, 28F));
             tlpRight.TabIndex = 2;
+            //
+            // lblPhrase
+            //
+            lblPhrase.Dock = DockStyle.Fill;
+            lblPhrase.Font = new Font("Segoe UI", 18F, FontStyle.Italic);
+            lblPhrase.Name = "lblPhrase";
+            lblPhrase.TabIndex = 3;
+            lblPhrase.TextAlign = ContentAlignment.MiddleCenter;
             //
             // lblRecentTitle
             //
@@ -241,6 +252,7 @@ namespace Tambola
         private NumericUpDown nudInterval;
         private TableLayoutPanel panelGrid;
         private TableLayoutPanel tlpRight;
+        private Label lblPhrase;
         private Label lblRecentTitle;
         private TableLayoutPanel tlpRecent;
         private System.Windows.Forms.Timer autoDrawTimer;

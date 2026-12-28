@@ -7,6 +7,7 @@ A Windows desktop number caller for Tambola (Housie/Bingo), built with WinForms 
 - Draws numbers 1–90 in random order, each exactly once
 - Highlights drawn numbers on a 10×9 grid and shows the current number
 - Announces each number aloud (Windows speech; the game still works silently if no voice is installed)
+- Traditional called-out phrases ("Two little ducks, 22"), shown on screen and spoken; toggle with `P`
 - Optional auto-draw with a configurable interval (2–60 seconds)
 - "Previous numbers" strip under the current number, showing the last 5 calls so nobody misses one
 - Resizable window; numbers scale with the window
@@ -20,6 +21,7 @@ A Windows desktop number caller for Tambola (Housie/Bingo), built with WinForms 
 | `A` | Start/stop auto-draw |
 | `R` | Reset the game (asks for confirmation) |
 | `D` | Toggle dark theme |
+| `P` | Turn called-out phrases on/off |
 | `M` | Mute/unmute sound and speech |
 | `F11` | Toggle big-screen mode (`Esc` also exits it) |
 
@@ -57,5 +59,5 @@ git push origin v1.0.0
 
 ## Project layout
 
-- `Tambola/` – the WinForms app (`NumberDrawer` holds the game logic, `Form1` is the UI)
-- `Tambola.Tests/` – xUnit tests for `NumberDrawer`
+- `Tambola/` – the WinForms app (`NumberDrawer` holds the game logic, `NumberCalls` the called-out phrases, `Form1` is the UI)
+- `Tambola.Tests/` – xUnit tests for `NumberDrawer` and `NumberCalls`
