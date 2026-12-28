@@ -13,6 +13,11 @@ internal sealed class TicketControl : Control
         Margin = new Padding(8);
     }
 
+    /// <summary>Numbers that have been called; these are highlighted on the ticket.</summary>
+    [System.ComponentModel.Browsable(false)]
+    [System.ComponentModel.DesignerSerializationVisibility(System.ComponentModel.DesignerSerializationVisibility.Hidden)]
+    public IReadOnlySet<int>? MarkedNumbers { get; init; }
+
     protected override void OnPaint(PaintEventArgs e)
     {
         base.OnPaint(e);
@@ -28,6 +33,7 @@ internal sealed class TicketControl : Control
         using var titleFont = new Font("Segoe UI", 10f, FontStyle.Bold);
         using var numberFont = new Font("Segoe UI", Math.Min(cellWidth, cellHeight) * 0.5f, FontStyle.Bold, GraphicsUnit.Pixel);
         using var blankBrush = new SolidBrush(Color.FromArgb(217, 217, 217));
+        using var markedBrush = new SolidBrush(Color.Orange);
         using var gridPen = new Pen(Color.FromArgb(85, 85, 85));
         using var framePen = new Pen(Color.FromArgb(51, 51, 51), 2f);
         using var format = new StringFormat { Alignment = StringAlignment.Center, LineAlignment = StringAlignment.Center };
@@ -42,7 +48,13 @@ internal sealed class TicketControl : Control
 
                 if (ticket[r, c] is int number)
                 {
-                    g.DrawString(number.ToString(), numberFont, Brushes.Black, cell, format);
+                    bool marked = MarkedNumbers?.Contains(number) == true;
+                    if (marked)
+                    {
+                        g.FillRectangle(markedBrush, cell);
+                    }
+
+                    g.DrawString(number.ToString(), numberFont, marked ? Brushes.White : Brushes.Black, cell, format);
                 }
                 else
                 {

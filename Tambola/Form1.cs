@@ -18,6 +18,10 @@ namespace Tambola
         private FormWindowState windowStateBeforeBigScreen;
         private const int RecentCount = 5;
 
+        // Tickets generated in the Tickets window stay available for claim checking until replaced.
+        private IReadOnlyList<Ticket> tickets = [];
+        private readonly PrizeLog prizes = new();
+
         private readonly List<Label> recentLabels = new();
         private Font? gridFont;
         private Font? currentNumberFont;
@@ -133,6 +137,7 @@ namespace Tambola
         private void ResetGame()
         {
             drawer.Reset();
+            prizes.Clear(); // a new game starts with no prizes won
             paused = false;
             synthesizer?.SpeakAsyncCancelAll();
 
@@ -238,13 +243,47 @@ namespace Tambola
 
         private void btnTickets_Click(object? sender, EventArgs e) => ShowTickets();
 
+        private void btnClaims_Click(object? sender, EventArgs e) => ShowClaims();
+
         /// <summary>Opens the ticket generator. Auto-draw is held while it is open, so no numbers are called unseen.</summary>
         private void ShowTickets()
         {
             autoDrawTimer.Enabled = false;
             try
             {
-                using var form = new TicketsForm();
+                using var form = new TicketsForm(tickets);
+                form.ShowDialog(this);
+
+                if (!ReferenceEquals(form.Tickets, tickets))
+                {
+                    tickets = form.Tickets;
+                    prizes.Clear(); // prizes were awarded to the old tickets
+                }
+            }
+            finally
+            {
+                UpdateControls();
+            }
+        }
+
+        /// <summary>Opens the claim checker. Auto-draw is held while it is open, so the called numbers can't change mid-check.</summary>
+        private void ShowClaims()
+        {
+            if (tickets.Count == 0)
+            {
+                MessageBox.Show(
+                    this,
+                    "There are no tickets to check yet. Generate some first (Tickets... or the T key).",
+                    "Check a claim",
+                    MessageBoxButtons.OK,
+                    MessageBoxIcon.Information);
+                return;
+            }
+
+            autoDrawTimer.Enabled = false;
+            try
+            {
+                using var form = new ClaimsForm(tickets, drawer.Drawn.ToList(), prizes);
                 form.ShowDialog(this);
             }
             finally
@@ -346,6 +385,10 @@ namespace Tambola
 
                 case Keys.T:
                     ShowTickets();
+                    return true;
+
+                case Keys.C:
+                    ShowClaims();
                     return true;
 
                 case Keys.M:
