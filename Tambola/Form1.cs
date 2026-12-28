@@ -11,6 +11,7 @@ namespace Tambola
 
         private bool darkTheme;
         private bool muted;
+        private bool phrasesEnabled = true;
         private bool bigScreen;
         private FormBorderStyle borderStyleBeforeBigScreen;
         private FormWindowState windowStateBeforeBigScreen;
@@ -20,6 +21,7 @@ namespace Tambola
         private Font? gridFont;
         private Font? currentNumberFont;
         private Font? recentFont;
+        private Font? phraseFont;
 
         public Form1()
         {
@@ -35,9 +37,12 @@ namespace Tambola
             lblCurrentNumber.SizeChanged += (_, _) => UpdateCurrentNumberFont();
             lblCurrentNumber.TextChanged += (_, _) => UpdateCurrentNumberFont();
             tlpRecent.SizeChanged += (_, _) => UpdateRecentFont();
+            lblPhrase.SizeChanged += (_, _) => UpdatePhraseFont();
+            lblPhrase.TextChanged += (_, _) => UpdatePhraseFont();
             UpdateGridFont();
             UpdateCurrentNumberFont();
             UpdateRecentFont();
+            UpdatePhraseFont();
 
             FormClosed += (_, _) =>
             {
@@ -45,6 +50,7 @@ namespace Tambola
                 gridFont?.Dispose();
                 currentNumberFont?.Dispose();
                 recentFont?.Dispose();
+                phraseFont?.Dispose();
             };
             Shown += async (_, _) => await UpdateService.CheckForUpdatesAsync(this);
         }
@@ -129,6 +135,7 @@ namespace Tambola
             synthesizer?.SpeakAsyncCancelAll();
 
             lblCurrentNumber.Text = "Ready!";
+            lblPhrase.Text = string.Empty;
             btnDraw.Enabled = true;
 
             // Unchecking also stops the timer (see ChkAutoDraw_CheckedChanged).
@@ -189,13 +196,16 @@ namespace Tambola
             }
 
             lblCurrentNumber.Text = drawn.ToString();
+            string? phrase = phrasesEnabled ? NumberCalls.Phrase(drawn) : null;
+            lblPhrase.Text = phrase ?? string.Empty;
             StyleCell(drawn, numberLabels[drawn]);
             UpdateRecentStrip();
 
             if (!muted)
             {
                 SystemSounds.Beep.Play(); // non-blocking, unlike Console.Beep
-                synthesizer?.SpeakAsync($"Number {drawn}");
+                // Traditional style: "Two little ducks, 22".
+                synthesizer?.SpeakAsync(phrase is null ? $"Number {drawn}" : $"{phrase}, {drawn}");
             }
 
             if (drawer.IsFinished)
@@ -238,6 +248,14 @@ namespace Tambola
                 case Keys.D:
                     darkTheme = !darkTheme;
                     ApplyTheme();
+                    return true;
+
+                case Keys.P:
+                    phrasesEnabled = !phrasesEnabled;
+                    // Show or hide the phrase for the number already on screen.
+                    lblPhrase.Text = phrasesEnabled && int.TryParse(lblCurrentNumber.Text, out int current)
+                        ? NumberCalls.Phrase(current) ?? string.Empty
+                        : string.Empty;
                     return true;
 
                 case Keys.M:
@@ -348,6 +366,14 @@ namespace Tambola
             float cell = Math.Min(tlpRecent.Width / (float)RecentCount, tlpRecent.Height);
             float size = Math.Max(10f, cell * 0.45f);
             SetFont("recent", ref recentFont, size, FontStyle.Bold, "Segoe UI", recentLabels);
+        }
+
+        private void UpdatePhraseFont()
+        {
+            // Longest phrases are ~20 chars; size to the label height but never overflow its width.
+            int chars = Math.Max(14, lblPhrase.Text.Length);
+            float size = Math.Min(lblPhrase.Height * 0.55f, lblPhrase.Width / (chars * 0.5f));
+            SetFont("phrase", ref phraseFont, Math.Max(12f, size), FontStyle.Italic, "Segoe UI", [lblPhrase]);
         }
 
         private void UpdateCurrentNumberFont()
