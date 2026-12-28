@@ -1,41 +1,36 @@
+using System.Media;
 using System.Speech.Synthesis;
 
 namespace Tambola
 {
     public partial class Form1 : Form
     {
-        private List<int> numbers;
-        private Random rng = new Random();
-        private Dictionary<int, Label> numberLabels = new Dictionary<int, Label>();
-        private bool autoDrawEnabled = false;
-        private FlowLayoutPanel panelGrid = new FlowLayoutPanel();
-        private SpeechSynthesizer synthesizer = new SpeechSynthesizer();
+        private readonly NumberDrawer drawer = new();
+        private readonly Dictionary<int, Label> numberLabels = new();
+        private SpeechSynthesizer? synthesizer;
 
         public Form1()
         {
-            synthesizer.Rate = 1;  // -10 (slow) to 10 (fast)
-            synthesizer.Volume = 100;  // 0 to 100
-            synthesizer.SelectVoiceByHints(VoiceGender.Male);
             InitializeComponent();
+            InitializeSpeech();
             GenerateGrid();
-            SetupForm();
             ResetGame();
+            FormClosed += (_, _) => synthesizer?.Dispose();
         }
 
-        private void SetupForm()
+        private void InitializeSpeech()
         {
-            this.Text = "Tambola Grid";
-            this.Size = new Size(800, 800);
-
-            panelGrid.Width = 1000;
-            panelGrid.Height = 900;
-            panelGrid.Location = new Point(25, 100);
-            panelGrid.BackColor = Color.LightGray;
-            panelGrid.AutoScroll = true;
-            panelGrid.WrapContents = true;
-            panelGrid.FlowDirection = FlowDirection.LeftToRight;
-
-            this.Controls.Add(panelGrid);
+            // Speech needs an installed voice; the game still works silently without one.
+            try
+            {
+                synthesizer = new SpeechSynthesizer { Rate = 1, Volume = 100 };
+                synthesizer.SelectVoiceByHints(VoiceGender.Male);
+            }
+            catch (Exception ex) when (ex is InvalidOperationException or PlatformNotSupportedException)
+            {
+                synthesizer?.Dispose();
+                synthesizer = null;
+            }
         }
 
         private void GenerateGrid()
@@ -43,19 +38,15 @@ namespace Tambola
             panelGrid.Controls.Clear();
             numberLabels.Clear();
 
-
-            int labelSize = 95;
-
-            for (int i = 1; i <= 90; i++)
+            for (int i = 1; i <= NumberDrawer.MaxNumber; i++)
             {
-                Label lbl = new Label
+                var lbl = new Label
                 {
                     Text = i.ToString(),
-                    Width = labelSize,
-                    Height = labelSize,
+                    Dock = DockStyle.Fill,
                     BorderStyle = BorderStyle.FixedSingle,
                     TextAlign = ContentAlignment.MiddleCenter,
-                    Font = new Font("Segoe UI", 12, FontStyle.Bold),
+                    Font = new Font("Segoe UI", 14, FontStyle.Bold),
                     BackColor = Color.White,
                     Margin = new Padding(2)
                 };
@@ -67,16 +58,14 @@ namespace Tambola
 
         private void ResetGame()
         {
-            numbers = Enumerable.Range(1, 90).ToList();
-            Shuffle(numbers);
+            drawer.Reset();
+            synthesizer?.SpeakAsyncCancelAll();
 
             lblCurrentNumber.Text = "Ready!";
             btnDraw.Enabled = true;
 
-            // Stop auto-draw and uncheck it
-            autoDrawTimer.Stop();
+            // Unchecking also stops the timer (see ChkAutoDraw_CheckedChanged).
             chkAutoDraw.Checked = false;
-
 
             foreach (var label in numberLabels.Values)
             {
@@ -85,80 +74,49 @@ namespace Tambola
             }
         }
 
-        private void Shuffle(List<int> list)
+        private void btnDraw_Click(object? sender, EventArgs e) => DrawNextNumber();
+
+        private void btnReset_Click(object? sender, EventArgs e) => ResetGame();
+
+        private void AutoDrawTimer_Tick(object? sender, EventArgs e) => DrawNextNumber();
+
+        private void ChkAutoDraw_CheckedChanged(object? sender, EventArgs e)
         {
-            int n = list.Count;
-            while (n > 1)
-            {
-                n--;
-                int k = rng.Next(n + 1);
-                (list[k], list[n]) = (list[n], list[k]);
-            }
+            autoDrawTimer.Enabled = chkAutoDraw.Checked && !drawer.IsFinished;
         }
 
-        private void btnDraw_Click(object sender, EventArgs e)
+        private void NudInterval_ValueChanged(object? sender, EventArgs e)
         {
-            DrawNextNumber();
-        }
-
-        private void btnReset_Click(object sender, EventArgs e)
-        {
-            ResetGame();
-        }
-
-        private void AutoDrawTimer_Tick(object sender, EventArgs e)
-        {
-            DrawNextNumber();
-        }
-
-        private void ChkAutoDraw_CheckedChanged(object sender, EventArgs e)
-        {
-            autoDrawEnabled = chkAutoDraw.Checked;
-            autoDrawTimer.Enabled = autoDrawEnabled;
-
-            if (autoDrawEnabled && numbers.Count == 0)
-            {
-                chkAutoDraw.Checked = false;
-            }
+            autoDrawTimer.Interval = (int)nudInterval.Value * 1000;
         }
 
         private void DrawNextNumber()
         {
-            if (numbers.Count == 0)
+            if (!drawer.TryDraw(out int drawn))
             {
-                lblCurrentNumber.Text = "Done!";
-                btnDraw.Enabled = false;
-                autoDrawTimer.Stop();
-                chkAutoDraw.Checked = false;
+                FinishGame();
                 return;
             }
 
-            int drawn = numbers[0];
-            numbers.RemoveAt(0);
-
             lblCurrentNumber.Text = drawn.ToString();
 
-            if (numberLabels.ContainsKey(drawn))
+            Label label = numberLabels[drawn];
+            label.BackColor = Color.Orange;
+            label.ForeColor = Color.White;
+
+            SystemSounds.Beep.Play(); // non-blocking, unlike Console.Beep
+            synthesizer?.SpeakAsync($"Number {drawn}");
+
+            if (drawer.IsFinished)
             {
-                numberLabels[drawn].BackColor = Color.Orange;
-                numberLabels[drawn].ForeColor = Color.White;
+                FinishGame();
             }
-
-            PlaySound(drawn);
-            SpeakNumber(drawn);
         }
 
-        private void PlaySound(int number)
+        private void FinishGame()
         {
-            Console.Beep(800, 200); // frequency, duration in ms
+            btnDraw.Enabled = false;
+            chkAutoDraw.Checked = false;
         }
-
-        private void SpeakNumber(int number)
-        {
-            synthesizer.SpeakAsync($"Number {number}");
-        }
-
-       
     }
 }
-
