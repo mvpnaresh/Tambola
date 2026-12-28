@@ -8,7 +8,19 @@ A Windows desktop number caller for Tambola (Housie/Bingo), built with WinForms 
 - Highlights drawn numbers on a 10×9 grid and shows the current number
 - Announces each number aloud (Windows speech; the game still works silently if no voice is installed)
 - Optional auto-draw with a configurable interval (2–60 seconds)
-- Resizable window
+- Resizable window; numbers scale with the window
+- Big-screen mode (borderless fullscreen, controls hidden) and a dark theme, for projectors and TVs
+
+## Keyboard shortcuts
+
+| Key | Action |
+| --- | --- |
+| `Space` | Draw the next number |
+| `A` | Start/stop auto-draw |
+| `R` | Reset the game (asks for confirmation) |
+| `D` | Toggle dark theme |
+| `M` | Mute/unmute sound and speech |
+| `F11` | Toggle big-screen mode (`Esc` also exits it) |
 
 ## Install
 

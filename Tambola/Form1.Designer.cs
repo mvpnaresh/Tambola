@@ -34,6 +34,7 @@ namespace Tambola
             btnDraw = new Button();
             chkAutoDraw = new CheckBox();
             lblInterval = new Label();
+            lblHints = new Label();
             nudInterval = new NumericUpDown();
             btnReset = new Button();
             panelGrid = new TableLayoutPanel();
@@ -68,6 +69,7 @@ namespace Tambola
             toolbar.Controls.Add(nudInterval);
             toolbar.Controls.Add(lblInterval);
             toolbar.Controls.Add(btnReset);
+            toolbar.Controls.Add(lblHints);
             toolbar.Dock = DockStyle.Fill;
             toolbar.Name = "toolbar";
             toolbar.Padding = new Padding(8);
@@ -123,6 +125,14 @@ namespace Tambola
             btnReset.Text = "Reset Game";
             btnReset.UseVisualStyleBackColor = true;
             btnReset.Click += btnReset_Click;
+            //
+            // lblHints
+            //
+            lblHints.AutoSize = true;
+            lblHints.Margin = new Padding(32, 10, 3, 0);
+            lblHints.Name = "lblHints";
+            lblHints.TabIndex = 5;
+            lblHints.Text = "Space: draw   A: auto   R: reset   D: dark   M: mute   F11: big screen";
             //
             // panelGrid
             //
@@ -183,6 +193,7 @@ namespace Tambola
         private Button btnReset;
         private CheckBox chkAutoDraw;
         private Label lblInterval;
+        private Label lblHints;
         private NumericUpDown nudInterval;
         private TableLayoutPanel panelGrid;
         private System.Windows.Forms.Timer autoDrawTimer;
