@@ -16,6 +16,7 @@ namespace Tambola
             GenerateGrid();
             ResetGame();
             FormClosed += (_, _) => synthesizer?.Dispose();
+            Shown += async (_, _) => await UpdateService.CheckForUpdatesAsync(this);
         }
 
         private void InitializeSpeech()

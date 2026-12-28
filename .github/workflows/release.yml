@@ -1,0 +1,65 @@
+name: Release
+
+# Publishes an installer to GitHub Releases when a version tag is pushed, e.g.:
+#   git tag v1.0.0 && git push origin v1.0.0
+
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+
+      - name: Test
+        run: dotnet test --configuration Release
+
+      - name: Get version from tag
+        id: version
+        shell: bash
+        run: echo "value=${GITHUB_REF_NAME#v}" >> "$GITHUB_OUTPUT"
+
+      - name: Publish (self-contained, win-x64)
+        run: >
+          dotnet publish Tambola/Tambola.csproj
+          --configuration Release
+          --runtime win-x64
+          --self-contained true
+          -p:Version=${{ steps.version.outputs.value }}
+          --output publish
+
+      - name: Install Velopack CLI
+        run: dotnet tool install --global vpk
+
+      - name: Download previous release (for delta updates)
+        continue-on-error: true
+        run: vpk download github --repoUrl "${{ github.server_url }}/${{ github.repository }}" --token "${{ secrets.GITHUB_TOKEN }}" --outputDir Releases
+
+      - name: Pack installer
+        run: >
+          vpk pack
+          --packId Tambola
+          --packTitle Tambola
+          --packVersion ${{ steps.version.outputs.value }}
+          --packDir publish
+          --mainExe Tambola.exe
+          --outputDir Releases
+
+      - name: Upload to GitHub Release
+        run: >
+          vpk upload github
+          --repoUrl "${{ github.server_url }}/${{ github.repository }}"
+          --token "${{ secrets.GITHUB_TOKEN }}"
+          --outputDir Releases
+          --tag ${{ github.ref_name }}
+          --releaseName "Tambola ${{ steps.version.outputs.value }}"
+          --publish
