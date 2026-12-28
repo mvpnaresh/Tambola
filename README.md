@@ -10,7 +10,13 @@ A Windows desktop number caller for Tambola (Housie/Bingo), built with WinForms 
 - Optional auto-draw with a configurable interval (2–60 seconds)
 - Resizable window
 
-## Requirements
+## Install
+
+Download `Tambola-win-Setup.exe` from the [latest release](https://github.com/mvpnaresh/Tambola/releases/latest) and run it. No .NET install needed. The app checks for updates on startup and offers to restart into new versions.
+
+> The installer is not code-signed yet, so Windows SmartScreen may show an "unknown publisher" warning. Click **More info → Run anyway**.
+
+## Requirements (to build from source)
 
 - Windows (uses WinForms and `System.Speech`)
 - [.NET 10 SDK](https://dotnet.microsoft.com/download)
@@ -25,6 +31,15 @@ dotnet run --project Tambola
 
 ```powershell
 dotnet test
+```
+
+## Releasing
+
+Push a version tag; GitHub Actions tests, builds a self-contained installer with [Velopack](https://velopack.io), and publishes it to GitHub Releases:
+
+```powershell
+git tag v1.0.0
+git push origin v1.0.0
 ```
 
 ## Project layout
