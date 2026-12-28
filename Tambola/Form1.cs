@@ -12,6 +12,7 @@ namespace Tambola
         private bool darkTheme;
         private bool muted;
         private bool phrasesEnabled = true;
+        private bool paused;
         private bool bigScreen;
         private FormBorderStyle borderStyleBeforeBigScreen;
         private FormWindowState windowStateBeforeBigScreen;
@@ -132,11 +133,11 @@ namespace Tambola
         private void ResetGame()
         {
             drawer.Reset();
+            paused = false;
             synthesizer?.SpeakAsyncCancelAll();
 
             lblCurrentNumber.Text = "Ready!";
-            lblPhrase.Text = string.Empty;
-            btnDraw.Enabled = true;
+            RefreshPhrase();
 
             // Unchecking also stops the timer (see ChkAutoDraw_CheckedChanged).
             chkAutoDraw.Checked = false;
@@ -147,6 +148,62 @@ namespace Tambola
             }
 
             UpdateRecentStrip();
+            UpdateControls();
+            UpdateTitle();
+        }
+
+        /// <summary>Enables or disables buttons and the auto-draw timer to match the game state.</summary>
+        private void UpdateControls()
+        {
+            btnDraw.Enabled = !paused && !drawer.IsFinished;
+            btnUndo.Enabled = drawer.Drawn.Count > 0;
+            btnPause.Text = paused ? "Resume" : "Pause";
+            autoDrawTimer.Enabled = chkAutoDraw.Checked && !paused && !drawer.IsFinished;
+        }
+
+        /// <summary>Shows "PAUSED" while paused, otherwise the called-out phrase for the current number.</summary>
+        private void RefreshPhrase()
+        {
+            if (paused)
+            {
+                lblPhrase.Text = "PAUSED";
+                return;
+            }
+
+            lblPhrase.Text = phrasesEnabled && int.TryParse(lblCurrentNumber.Text, out int current)
+                ? NumberCalls.Phrase(current) ?? string.Empty
+                : string.Empty;
+        }
+
+        /// <summary>Freezes the whole game (manual draws and auto-draw), e.g. while checking a claim.</summary>
+        private void TogglePause()
+        {
+            paused = !paused;
+            if (paused)
+            {
+                synthesizer?.SpeakAsyncCancelAll();
+            }
+
+            RefreshPhrase();
+            UpdateControls();
+            UpdateTitle();
+        }
+
+        /// <summary>Takes back the latest draw (e.g. an accidental click) and shows the previous state.</summary>
+        private void UndoLastDraw()
+        {
+            if (!drawer.Undo(out int undone))
+            {
+                return;
+            }
+
+            synthesizer?.SpeakAsyncCancelAll();
+
+            lblCurrentNumber.Text = drawer.Drawn.Count > 0 ? drawer.Drawn[^1].ToString() : "Ready!";
+            StyleCell(undone, numberLabels[undone]);
+            UpdateRecentStrip();
+            RefreshPhrase();
+            UpdateControls();
         }
 
         /// <summary>Resets after confirming, so a stray key press can't wipe a game in progress.</summary>
@@ -175,12 +232,13 @@ namespace Tambola
 
         private void btnReset_Click(object? sender, EventArgs e) => RequestReset();
 
+        private void btnUndo_Click(object? sender, EventArgs e) => UndoLastDraw();
+
+        private void btnPause_Click(object? sender, EventArgs e) => TogglePause();
+
         private void AutoDrawTimer_Tick(object? sender, EventArgs e) => DrawNextNumber();
 
-        private void ChkAutoDraw_CheckedChanged(object? sender, EventArgs e)
-        {
-            autoDrawTimer.Enabled = chkAutoDraw.Checked && !drawer.IsFinished;
-        }
+        private void ChkAutoDraw_CheckedChanged(object? sender, EventArgs e) => UpdateControls();
 
         private void NudInterval_ValueChanged(object? sender, EventArgs e)
         {
@@ -189,6 +247,11 @@ namespace Tambola
 
         private void DrawNextNumber()
         {
+            if (paused)
+            {
+                return;
+            }
+
             if (!drawer.TryDraw(out int drawn))
             {
                 FinishGame();
@@ -196,10 +259,11 @@ namespace Tambola
             }
 
             lblCurrentNumber.Text = drawn.ToString();
+            RefreshPhrase();
             string? phrase = phrasesEnabled ? NumberCalls.Phrase(drawn) : null;
-            lblPhrase.Text = phrase ?? string.Empty;
             StyleCell(drawn, numberLabels[drawn]);
             UpdateRecentStrip();
+            UpdateControls();
 
             if (!muted)
             {
@@ -216,8 +280,8 @@ namespace Tambola
 
         private void FinishGame()
         {
-            btnDraw.Enabled = false;
             chkAutoDraw.Checked = false;
+            UpdateControls();
         }
 
         // ----- Keyboard shortcuts -----
@@ -250,12 +314,17 @@ namespace Tambola
                     ApplyTheme();
                     return true;
 
+                case Keys.U:
+                    UndoLastDraw();
+                    return true;
+
+                case Keys.H:
+                    TogglePause();
+                    return true;
+
                 case Keys.P:
                     phrasesEnabled = !phrasesEnabled;
-                    // Show or hide the phrase for the number already on screen.
-                    lblPhrase.Text = phrasesEnabled && int.TryParse(lblCurrentNumber.Text, out int current)
-                        ? NumberCalls.Phrase(current) ?? string.Empty
-                        : string.Empty;
+                    RefreshPhrase(); // show or hide the phrase for the number already on screen
                     return true;
 
                 case Keys.M:
@@ -279,7 +348,21 @@ namespace Tambola
             return base.ProcessCmdKey(ref msg, keyData);
         }
 
-        private void UpdateTitle() => Text = muted ? "Tambola (muted)" : "Tambola";
+        private void UpdateTitle()
+        {
+            var flags = new List<string>();
+            if (paused)
+            {
+                flags.Add("paused");
+            }
+
+            if (muted)
+            {
+                flags.Add("muted");
+            }
+
+            Text = flags.Count == 0 ? "Tambola" : $"Tambola ({string.Join(", ", flags)})";
+        }
 
         // ----- Big-screen mode -----
 

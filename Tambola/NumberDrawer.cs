@@ -7,7 +7,7 @@ public sealed class NumberDrawer
 {
     public const int MaxNumber = 90;
 
-    private readonly Queue<int> remaining = new();
+    private readonly List<int> remaining = new();
     private readonly List<int> drawn = new();
 
     public NumberDrawer() => Reset();
@@ -30,22 +30,40 @@ public sealed class NumberDrawer
         Random.Shared.Shuffle(numbers);
 
         remaining.Clear();
+        remaining.AddRange(numbers);
         drawn.Clear();
-        foreach (int n in numbers)
-        {
-            remaining.Enqueue(n);
-        }
     }
 
     /// <summary>Draws the next number; returns false when all numbers have been drawn.</summary>
     public bool TryDraw(out int number)
     {
-        if (!remaining.TryDequeue(out number))
+        if (remaining.Count == 0)
         {
+            number = 0;
             return false;
         }
 
+        number = remaining[0];
+        remaining.RemoveAt(0);
         drawn.Add(number);
+        return true;
+    }
+
+    /// <summary>
+    /// Takes back the most recent draw (e.g. an accidental click). The number goes back into the pool at a
+    /// random position, so the order of upcoming draws stays unpredictable. Returns false if nothing was drawn.
+    /// </summary>
+    public bool Undo(out int number)
+    {
+        if (drawn.Count == 0)
+        {
+            number = 0;
+            return false;
+        }
+
+        number = drawn[^1];
+        drawn.RemoveAt(drawn.Count - 1);
+        remaining.Insert(Random.Shared.Next(remaining.Count + 1), number);
         return true;
     }
 }

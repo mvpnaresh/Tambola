@@ -32,6 +32,8 @@ namespace Tambola
             tlpMain = new TableLayoutPanel();
             toolbar = new FlowLayoutPanel();
             btnDraw = new Button();
+            btnUndo = new Button();
+            btnPause = new Button();
             chkAutoDraw = new CheckBox();
             lblInterval = new Label();
             lblHints = new Label();
@@ -70,6 +72,8 @@ namespace Tambola
             tlpMain.SetColumnSpan(toolbar, 2);
             toolbar.AutoSize = true;
             toolbar.Controls.Add(btnDraw);
+            toolbar.Controls.Add(btnUndo);
+            toolbar.Controls.Add(btnPause);
             toolbar.Controls.Add(chkAutoDraw);
             toolbar.Controls.Add(nudInterval);
             toolbar.Controls.Add(lblInterval);
@@ -89,6 +93,26 @@ namespace Tambola
             btnDraw.Text = "Draw Number";
             btnDraw.UseVisualStyleBackColor = true;
             btnDraw.Click += btnDraw_Click;
+            //
+            // btnUndo
+            //
+            btnUndo.AutoSize = true;
+            btnUndo.Name = "btnUndo";
+            btnUndo.Padding = new Padding(12, 4, 12, 4);
+            btnUndo.TabIndex = 6;
+            btnUndo.Text = "Undo";
+            btnUndo.UseVisualStyleBackColor = true;
+            btnUndo.Click += btnUndo_Click;
+            //
+            // btnPause
+            //
+            btnPause.AutoSize = true;
+            btnPause.Name = "btnPause";
+            btnPause.Padding = new Padding(12, 4, 12, 4);
+            btnPause.TabIndex = 7;
+            btnPause.Text = "Pause";
+            btnPause.UseVisualStyleBackColor = true;
+            btnPause.Click += btnPause_Click;
             //
             // chkAutoDraw
             //
@@ -137,7 +161,7 @@ namespace Tambola
             lblHints.Margin = new Padding(32, 10, 3, 0);
             lblHints.Name = "lblHints";
             lblHints.TabIndex = 5;
-            lblHints.Text = "Space: draw   A: auto   R: reset   D: dark   P: phrases   M: mute   F11: big screen";
+            lblHints.Text = "Space: draw   U: undo   H: pause   A: auto   R: reset   D: dark   P: phrases   M: mute   F11: big screen";
             //
             // panelGrid
             //
@@ -246,6 +270,8 @@ namespace Tambola
         private Label lblCurrentNumber;
         private Button btnDraw;
         private Button btnReset;
+        private Button btnUndo;
+        private Button btnPause;
         private CheckBox chkAutoDraw;
         private Label lblInterval;
         private Label lblHints;

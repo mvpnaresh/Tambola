@@ -9,6 +9,7 @@ A Windows desktop number caller for Tambola (Housie/Bingo), built with WinForms 
 - Announces each number aloud (Windows speech; the game still works silently if no voice is installed)
 - Traditional called-out phrases ("Two little ducks, 22"), shown on screen and spoken; toggle with `P`
 - Optional auto-draw with a configurable interval (2–60 seconds)
+- **Pause** freezes the whole game (manual and auto draws) while you check a claim, with a "PAUSED" banner on screen; **Undo** takes back an accidental draw
 - "Previous numbers" strip under the current number, showing the last 5 calls so nobody misses one
 - Resizable window; numbers scale with the window
 - Big-screen mode (borderless fullscreen, controls hidden) and a dark theme, for projectors and TVs
@@ -18,6 +19,8 @@ A Windows desktop number caller for Tambola (Housie/Bingo), built with WinForms 
 | Key | Action |
 | --- | --- |
 | `Space` | Draw the next number |
+| `U` | Undo the last draw (the number goes back into the pool) |
+| `H` | Pause/resume the game (hold) |
 | `A` | Start/stop auto-draw |
 | `R` | Reset the game (asks for confirmation) |
 | `D` | Toggle dark theme |
