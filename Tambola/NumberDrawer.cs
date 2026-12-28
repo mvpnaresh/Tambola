@@ -18,6 +18,12 @@ public sealed class NumberDrawer
 
     public bool IsFinished => remaining.Count == 0;
 
+    /// <summary>
+    /// The numbers drawn immediately before the latest one, most recent first (at most <paramref name="count"/>).
+    /// </summary>
+    public IReadOnlyList<int> Previous(int count) =>
+        drawn.AsEnumerable().Reverse().Skip(1).Take(count).ToArray();
+
     public void Reset()
     {
         int[] numbers = Enumerable.Range(1, MaxNumber).ToArray();
