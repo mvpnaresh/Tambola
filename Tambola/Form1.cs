@@ -236,6 +236,23 @@ namespace Tambola
 
         private void btnPause_Click(object? sender, EventArgs e) => TogglePause();
 
+        private void btnTickets_Click(object? sender, EventArgs e) => ShowTickets();
+
+        /// <summary>Opens the ticket generator. Auto-draw is held while it is open, so no numbers are called unseen.</summary>
+        private void ShowTickets()
+        {
+            autoDrawTimer.Enabled = false;
+            try
+            {
+                using var form = new TicketsForm();
+                form.ShowDialog(this);
+            }
+            finally
+            {
+                UpdateControls();
+            }
+        }
+
         private void AutoDrawTimer_Tick(object? sender, EventArgs e) => DrawNextNumber();
 
         private void ChkAutoDraw_CheckedChanged(object? sender, EventArgs e) => UpdateControls();
@@ -325,6 +342,10 @@ namespace Tambola
                 case Keys.P:
                     phrasesEnabled = !phrasesEnabled;
                     RefreshPhrase(); // show or hide the phrase for the number already on screen
+                    return true;
+
+                case Keys.T:
+                    ShowTickets();
                     return true;
 
                 case Keys.M:
