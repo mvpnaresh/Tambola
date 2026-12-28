@@ -34,6 +34,7 @@ namespace Tambola
             btnDraw = new Button();
             btnUndo = new Button();
             btnPause = new Button();
+            btnTickets = new Button();
             chkAutoDraw = new CheckBox();
             lblInterval = new Label();
             lblHints = new Label();
@@ -78,6 +79,7 @@ namespace Tambola
             toolbar.Controls.Add(nudInterval);
             toolbar.Controls.Add(lblInterval);
             toolbar.Controls.Add(btnReset);
+            toolbar.Controls.Add(btnTickets);
             toolbar.Controls.Add(lblHints);
             toolbar.Dock = DockStyle.Fill;
             toolbar.Name = "toolbar";
@@ -155,13 +157,24 @@ namespace Tambola
             btnReset.UseVisualStyleBackColor = true;
             btnReset.Click += btnReset_Click;
             //
+            // btnTickets
+            //
+            btnTickets.AutoSize = true;
+            btnTickets.Margin = new Padding(24, 3, 3, 3);
+            btnTickets.Name = "btnTickets";
+            btnTickets.Padding = new Padding(12, 4, 12, 4);
+            btnTickets.TabIndex = 8;
+            btnTickets.Text = "Tickets...";
+            btnTickets.UseVisualStyleBackColor = true;
+            btnTickets.Click += btnTickets_Click;
+            //
             // lblHints
             //
             lblHints.AutoSize = true;
             lblHints.Margin = new Padding(32, 10, 3, 0);
             lblHints.Name = "lblHints";
             lblHints.TabIndex = 5;
-            lblHints.Text = "Space: draw   U: undo   H: pause   A: auto   R: reset   D: dark   P: phrases   M: mute   F11: big screen";
+            lblHints.Text = "Space: draw   U: undo   H: pause   A: auto   R: reset   D: dark   P: phrases   T: tickets   M: mute   F11: big screen";
             //
             // panelGrid
             //
@@ -272,6 +285,7 @@ namespace Tambola
         private Button btnReset;
         private Button btnUndo;
         private Button btnPause;
+        private Button btnTickets;
         private CheckBox chkAutoDraw;
         private Label lblInterval;
         private Label lblHints;
