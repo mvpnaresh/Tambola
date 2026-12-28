@@ -22,6 +22,12 @@ namespace Tambola
         private IReadOnlyList<Ticket> tickets = [];
         private readonly PrizeLog prizes = new();
 
+        // Saved between runs: preferences always, and the game itself when "remember" is on.
+        private readonly GameStorage storage = new();
+        private AppSettings settings = new();
+        private bool initialized; // saving is off until startup (including restoring a saved game) is done
+        private bool resumed;     // true after restoring a saved game, until the next action
+
         private readonly List<Label> recentLabels = new();
         private Font? gridFont;
         private Font? currentNumberFont;
@@ -31,12 +37,14 @@ namespace Tambola
         public Form1()
         {
             InitializeComponent();
+            LoadSettings();
             InitializeSpeech();
             GenerateGrid();
             GenerateRecentStrip();
             ResetGame();
             ApplyTheme();
             UpdateTitle();
+            RestoreSavedGame();
 
             panelGrid.SizeChanged += (_, _) => UpdateGridFont();
             lblCurrentNumber.SizeChanged += (_, _) => UpdateCurrentNumberFont();
@@ -49,8 +57,11 @@ namespace Tambola
             UpdateRecentFont();
             UpdatePhraseFont();
 
+            initialized = true;
+
             FormClosed += (_, _) =>
             {
+                SaveGame();
                 synthesizer?.Dispose();
                 gridFont?.Dispose();
                 currentNumberFont?.Dispose();
@@ -58,6 +69,138 @@ namespace Tambola
                 phraseFont?.Dispose();
             };
             Shown += async (_, _) => await UpdateService.CheckForUpdatesAsync(this);
+        }
+
+        // ----- Saving and loading -----
+
+        private void LoadSettings()
+        {
+            settings = storage.LoadSettings();
+            darkTheme = settings.DarkTheme;
+            muted = settings.Muted;
+            phrasesEnabled = settings.PhrasesEnabled;
+            nudInterval.Value = Math.Clamp(settings.AutoDrawSeconds, (int)nudInterval.Minimum, (int)nudInterval.Maximum);
+        }
+
+        /// <summary>Remembers the preferences (theme, mute, phrases, interval, prizes). Best effort.</summary>
+        private void SaveSettings()
+        {
+            if (!initialized)
+            {
+                return;
+            }
+
+            settings.DarkTheme = darkTheme;
+            settings.Muted = muted;
+            settings.PhrasesEnabled = phrasesEnabled;
+            settings.AutoDrawSeconds = (int)nudInterval.Value;
+
+            try
+            {
+                storage.SaveSettings(settings);
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+            {
+                // Not being able to save preferences must never get in the way of a game.
+            }
+        }
+
+        /// <summary>Saves the tickets, called numbers and winners if "remember" is on. Best effort.</summary>
+        private void SaveGame()
+        {
+            if (!initialized || !settings.RememberGame)
+            {
+                return;
+            }
+
+            try
+            {
+                storage.SaveGame(SavedGame.From(tickets, drawer.Drawn, prizes));
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+            {
+                // Same as above: keep playing even if the disk is full or read-only.
+            }
+        }
+
+        /// <summary>Carries on a game saved by an earlier run, if there is a valid one.</summary>
+        private void RestoreSavedGame()
+        {
+            if (!settings.RememberGame || storage.LoadGame() is not { } saved)
+            {
+                return;
+            }
+
+            if (!saved.TryRestore(out IReadOnlyList<Ticket> savedTickets, out IReadOnlyList<int> savedDrawn, out IReadOnlyList<Award> savedAwards)
+                || (savedTickets.Count == 0 && savedDrawn.Count == 0))
+            {
+                return;
+            }
+
+            if (!drawer.Restore(savedDrawn))
+            {
+                return;
+            }
+
+            tickets = savedTickets;
+            prizes.Restore(savedAwards);
+
+            lblCurrentNumber.Text = drawer.Drawn.Count > 0 ? drawer.Drawn[^1].ToString() : "Ready!";
+            RefreshPhrase();
+            foreach (var (number, label) in numberLabels)
+            {
+                StyleCell(number, label);
+            }
+
+            UpdateRecentStrip();
+            UpdateControls();
+
+            resumed = drawer.Drawn.Count > 0 || tickets.Count > 0;
+            UpdateTitle();
+        }
+
+        /// <summary>Opens the options window. Auto-draw is held while it is open.</summary>
+        private void ShowOptions()
+        {
+            autoDrawTimer.Enabled = false;
+            try
+            {
+                using var form = new OptionsForm(settings.Prizes, settings.RememberGame);
+                if (form.ShowDialog(this) != DialogResult.OK)
+                {
+                    return;
+                }
+
+                bool wasRemembering = settings.RememberGame;
+                settings.Prizes = form.Prizes;
+                settings.RememberGame = form.RememberGame;
+                SaveSettings();
+
+                if (wasRemembering && !settings.RememberGame)
+                {
+                    TryDeleteSavedGame(); // "forget" means forget: don't leave the old game on disk
+                }
+                else if (!wasRemembering && settings.RememberGame)
+                {
+                    SaveGame();
+                }
+            }
+            finally
+            {
+                UpdateControls();
+            }
+        }
+
+        private void TryDeleteSavedGame()
+        {
+            try
+            {
+                storage.DeleteGame();
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+            {
+                // Nothing more to do; it will simply be overwritten next time.
+            }
         }
 
         private void InitializeSpeech()
@@ -139,6 +282,7 @@ namespace Tambola
             drawer.Reset();
             prizes.Clear(); // a new game starts with no prizes won
             paused = false;
+            resumed = false;
             synthesizer?.SpeakAsyncCancelAll();
 
             lblCurrentNumber.Text = "Ready!";
@@ -155,6 +299,7 @@ namespace Tambola
             UpdateRecentStrip();
             UpdateControls();
             UpdateTitle();
+            SaveGame();
         }
 
         /// <summary>Enables or disables buttons and the auto-draw timer to match the game state.</summary>
@@ -209,6 +354,7 @@ namespace Tambola
             UpdateRecentStrip();
             RefreshPhrase();
             UpdateControls();
+            SaveGame();
         }
 
         /// <summary>Resets after confirming, so a stray key press can't wipe a game in progress.</summary>
@@ -258,6 +404,7 @@ namespace Tambola
                 {
                     tickets = form.Tickets;
                     prizes.Clear(); // prizes were awarded to the old tickets
+                    SaveGame();
                 }
             }
             finally
@@ -280,15 +427,27 @@ namespace Tambola
                 return;
             }
 
+            if (settings.Prizes.Prizes().Count == 0)
+            {
+                MessageBox.Show(
+                    this,
+                    "No prizes are switched on. Choose some in Options (the O key).",
+                    "Check a claim",
+                    MessageBoxButtons.OK,
+                    MessageBoxIcon.Information);
+                return;
+            }
+
             autoDrawTimer.Enabled = false;
             try
             {
-                using var form = new ClaimsForm(tickets, drawer.Drawn.ToList(), prizes);
+                using var form = new ClaimsForm(tickets, drawer.Drawn.ToList(), prizes, settings.Prizes);
                 form.ShowDialog(this);
             }
             finally
             {
                 UpdateControls();
+                SaveGame(); // a prize may have been awarded
             }
         }
 
@@ -299,7 +458,10 @@ namespace Tambola
         private void NudInterval_ValueChanged(object? sender, EventArgs e)
         {
             autoDrawTimer.Interval = (int)nudInterval.Value * 1000;
+            SaveSettings();
         }
+
+        private void btnOptions_Click(object? sender, EventArgs e) => ShowOptions();
 
         private void DrawNextNumber()
         {
@@ -320,6 +482,14 @@ namespace Tambola
             StyleCell(drawn, numberLabels[drawn]);
             UpdateRecentStrip();
             UpdateControls();
+
+            if (resumed)
+            {
+                resumed = false;
+                UpdateTitle();
+            }
+
+            SaveGame();
 
             if (!muted)
             {
@@ -368,6 +538,7 @@ namespace Tambola
                 case Keys.D:
                     darkTheme = !darkTheme;
                     ApplyTheme();
+                    SaveSettings();
                     return true;
 
                 case Keys.U:
@@ -381,6 +552,7 @@ namespace Tambola
                 case Keys.P:
                     phrasesEnabled = !phrasesEnabled;
                     RefreshPhrase(); // show or hide the phrase for the number already on screen
+                    SaveSettings();
                     return true;
 
                 case Keys.T:
@@ -398,6 +570,11 @@ namespace Tambola
                         synthesizer?.SpeakAsyncCancelAll();
                     }
                     UpdateTitle();
+                    SaveSettings();
+                    return true;
+
+                case Keys.O:
+                    ShowOptions();
                     return true;
 
                 case Keys.F11:
@@ -423,6 +600,11 @@ namespace Tambola
             if (muted)
             {
                 flags.Add("muted");
+            }
+
+            if (resumed)
+            {
+                flags.Add("resumed saved game");
             }
 
             Text = flags.Count == 0 ? "Tambola" : $"Tambola ({string.Join(", ", flags)})";

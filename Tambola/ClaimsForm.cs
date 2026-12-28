@@ -10,9 +10,10 @@ internal sealed class ClaimsForm : Form
     private readonly IReadOnlyList<int> called;
     private readonly IReadOnlySet<int> calledSet;
     private readonly PrizeLog prizes;
+    private readonly PrizeSettings settings;
 
     private readonly NumericUpDown nudTicket = new() { Minimum = 1, Width = 70, Margin = new Padding(3, 7, 3, 3) };
-    private readonly ComboBox cmbClaim = new() { DropDownStyle = ComboBoxStyle.DropDownList, Width = 150, Margin = new Padding(3, 6, 3, 3) };
+    private readonly ComboBox cmbPrize = new() { DropDownStyle = ComboBoxStyle.DropDownList, Width = 170, Margin = new Padding(3, 6, 3, 3) };
     private readonly Button btnCheck = new() { Text = "Check claim", AutoSize = true, Padding = new Padding(12, 4, 12, 4) };
     private readonly Panel ticketHost = new() { Dock = DockStyle.Top, Height = 190, Padding = new Padding(8) };
     private readonly Label lblResult = new() { Dock = DockStyle.Top, AutoSize = false, Height = 110, Font = new Font("Segoe UI", 12f, FontStyle.Bold), Padding = new Padding(8) };
@@ -20,33 +21,35 @@ internal sealed class ClaimsForm : Form
     private readonly ListBox lstAwards = new() { Dock = DockStyle.Fill, IntegralHeight = false };
 
     private ClaimResult? lastResult;
+    private Prize lastPrize;
     private int lastTicketNumber;
 
-    public ClaimsForm(IReadOnlyList<Ticket> tickets, IReadOnlyList<int> called, PrizeLog prizes)
+    public ClaimsForm(IReadOnlyList<Ticket> tickets, IReadOnlyList<int> called, PrizeLog prizes, PrizeSettings settings)
     {
         this.tickets = tickets;
         this.called = called;
         this.prizes = prizes;
+        this.settings = settings;
         calledSet = called.ToHashSet();
 
         Text = "Check a claim";
         StartPosition = FormStartPosition.CenterParent;
-        ClientSize = new Size(760, 640);
-        MinimumSize = new Size(620, 560);
+        ClientSize = new Size(800, 640);
+        MinimumSize = new Size(660, 560);
 
         nudTicket.Maximum = tickets.Count;
-        foreach (ClaimType claim in Enum.GetValues<ClaimType>())
+        foreach (Prize prize in settings.Prizes())
         {
-            cmbClaim.Items.Add(new ClaimItem(claim));
+            cmbPrize.Items.Add(new PrizeItem(prize, settings.NameOf(prize)));
         }
 
-        cmbClaim.SelectedIndex = 0;
+        cmbPrize.SelectedIndex = 0;
 
         var toolbar = new FlowLayoutPanel { Dock = DockStyle.Top, AutoSize = true, Padding = new Padding(8) };
         toolbar.Controls.Add(new Label { Text = "Ticket number:", AutoSize = true, Margin = new Padding(3, 10, 3, 0) });
         toolbar.Controls.Add(nudTicket);
-        toolbar.Controls.Add(new Label { Text = "Claim:", AutoSize = true, Margin = new Padding(16, 10, 3, 0) });
-        toolbar.Controls.Add(cmbClaim);
+        toolbar.Controls.Add(new Label { Text = "Prize:", AutoSize = true, Margin = new Padding(16, 10, 3, 0) });
+        toolbar.Controls.Add(cmbPrize);
         toolbar.Controls.Add(btnCheck);
         toolbar.Controls.Add(btnAward);
         toolbar.Controls.Add(new Label
@@ -73,16 +76,17 @@ internal sealed class ClaimsForm : Form
         lblResult.Text = "Pick the player's ticket number and the prize they claim, then click Check claim.";
     }
 
-    private ClaimType SelectedClaim => ((ClaimItem)cmbClaim.SelectedItem!).Claim;
+    private Prize SelectedPrize => ((PrizeItem)cmbPrize.SelectedItem!).Prize;
 
     private void CheckClaim()
     {
         int ticketNumber = (int)nudTicket.Value;
         Ticket ticket = tickets[ticketNumber - 1];
-        ClaimType claim = SelectedClaim;
+        Prize prize = SelectedPrize;
 
-        ClaimResult result = ClaimChecker.Check(ticket, claim, called);
+        ClaimResult result = ClaimChecker.Check(ticket, prize.Claim, called);
         lastResult = result;
+        lastPrize = prize;
         lastTicketNumber = ticketNumber;
 
         // Show the ticket with the called numbers highlighted so the host can see what the player sees.
@@ -94,21 +98,35 @@ internal sealed class ClaimsForm : Form
 
         ticketHost.Controls.Add(new TicketControl(ticket) { MarkedNumbers = calledSet, Dock = DockStyle.Fill });
 
+        string name = settings.NameOf(prize);
         lblResult.ForeColor = result.IsValid ? Color.ForestGreen : Color.Firebrick;
-        lblResult.Text = Describe(ticketNumber, result);
+        lblResult.Text = Describe(ticketNumber, name, result);
 
-        Award? winner = prizes.WinnerOf(claim);
-        btnAward.Enabled = result.IsValid && winner is null;
-        if (result.IsValid && winner is not null)
+        if (!result.IsValid)
         {
-            lblResult.Text += $"\n{claim.DisplayName()} was already awarded to Ticket {winner.TicketNumber}.";
+            btnAward.Enabled = false;
+            return;
+        }
+
+        AwardCheck check = prizes.CanAward(prize, ticketNumber);
+        btnAward.Enabled = check == AwardCheck.Ok;
+
+        string? problem = check switch
+        {
+            AwardCheck.AlreadyAwarded => $"{name} was already awarded to Ticket {prizes.WinnerOf(prize)!.TicketNumber}.",
+            AwardCheck.PreviousPlaceNotAwarded => $"Award the {settings.NameOf(prize with { Place = prize.Place - 1 })} first.",
+            AwardCheck.TicketAlreadyWonThisPrize => $"Ticket {ticketNumber} has already won a {prize.Claim.DisplayName()}; one ticket can't win two.",
+            _ => null,
+        };
+
+        if (problem is not null)
+        {
+            lblResult.Text += "\n" + problem;
         }
     }
 
-    private static string Describe(int ticketNumber, ClaimResult result)
+    private static string Describe(int ticketNumber, string prize, ClaimResult result)
     {
-        string prize = result.Claim.DisplayName();
-
         if (!result.IsValid)
         {
             string need = result.Claim == ClaimType.EarlyFive
@@ -137,7 +155,7 @@ internal sealed class ClaimsForm : Form
             return;
         }
 
-        if (prizes.TryAward(lastResult.Claim, lastTicketNumber))
+        if (prizes.TryAward(lastPrize, lastTicketNumber))
         {
             btnAward.Enabled = false;
             RefreshAwards();
@@ -150,7 +168,7 @@ internal sealed class ClaimsForm : Form
         lstAwards.Items.Clear();
         foreach (Award award in prizes.Awards)
         {
-            lstAwards.Items.Add($"{award.Claim.DisplayName()}  -  Ticket {award.TicketNumber}");
+            lstAwards.Items.Add($"{settings.NameOf(award.Prize)}  -  Ticket {award.TicketNumber}");
         }
 
         if (lstAwards.Items.Count == 0)
@@ -159,9 +177,9 @@ internal sealed class ClaimsForm : Form
         }
     }
 
-    /// <summary>Shows a claim's friendly name in the drop-down.</summary>
-    private sealed record ClaimItem(ClaimType Claim)
+    /// <summary>Shows a prize's friendly name in the drop-down.</summary>
+    private sealed record PrizeItem(Prize Prize, string Name)
     {
-        public override string ToString() => Claim.DisplayName();
+        public override string ToString() => Name;
     }
 }

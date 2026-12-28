@@ -85,6 +85,66 @@ public class ClaimCheckerTests
         Assert.False(ClaimChecker.Check(ticket, ClaimType.FullHouse, called).IsValid);
     }
 
+    // ---- Four Corners ----
+
+    /// <summary>The first and last number of the top row and of the bottom row.</summary>
+    private static int[] Corners(Ticket ticket)
+    {
+        var top = ticket.RowNumbers(0);
+        var bottom = ticket.RowNumbers(2);
+        return [top[0], top[4], bottom[0], bottom[4]];
+    }
+
+    [Fact]
+    public void FourCorners_IsValidWhenTheFourCornerNumbersAreCalled()
+    {
+        var ticket = SampleTicket();
+
+        var result = ClaimChecker.Check(ticket, ClaimType.FourCorners, Corners(ticket));
+
+        Assert.True(result.IsValid);
+        Assert.Empty(result.Missing);
+    }
+
+    [Fact]
+    public void FourCorners_ListsTheMissingCorner()
+    {
+        var ticket = SampleTicket();
+        var corners = Corners(ticket);
+
+        var result = ClaimChecker.Check(ticket, ClaimType.FourCorners, corners.Take(3).ToList());
+
+        Assert.False(result.IsValid);
+        Assert.Equal(new[] { corners[3] }, result.Missing);
+    }
+
+    [Fact]
+    public void FourCorners_IgnoresTheMiddleRowAndTheInnerNumbersOfTheOuterRows()
+    {
+        var ticket = SampleTicket();
+        var corners = Corners(ticket);
+        var inner = ticket.RowNumbers(0).Skip(1).Take(3)
+            .Concat(ticket.RowNumbers(2).Skip(1).Take(3))
+            .Concat(ticket.RowNumbers(1))
+            .ToList();
+
+        Assert.False(ClaimChecker.Check(ticket, ClaimType.FourCorners, inner).IsValid);
+        Assert.True(ClaimChecker.Check(ticket, ClaimType.FourCorners, inner.Concat(corners).ToList()).IsValid);
+    }
+
+    [Fact]
+    public void FourCorners_IsCompletedByTheLastCornerCalled()
+    {
+        var ticket = SampleTicket();
+        var corners = Corners(ticket);
+        var called = Others(ticket).Take(5).Concat(corners).ToList();
+
+        var result = ClaimChecker.Check(ticket, ClaimType.FourCorners, called);
+
+        Assert.Equal(9, result.CompletedAfterCalls);
+        Assert.Equal(corners[3], result.CompletedByNumber);
+    }
+
     // ---- Full House ----
 
     [Fact]
@@ -148,6 +208,7 @@ public class ClaimCheckerTests
     [InlineData(ClaimType.TopLine)]
     [InlineData(ClaimType.MiddleLine)]
     [InlineData(ClaimType.BottomLine)]
+    [InlineData(ClaimType.FourCorners)]
     [InlineData(ClaimType.FullHouse)]
     public void NothingCalledYet_NoClaimIsValid(ClaimType claim)
     {
@@ -201,6 +262,7 @@ public class ClaimCheckerTests
         Assert.Equal("Top Line", ClaimType.TopLine.DisplayName());
         Assert.Equal("Middle Line", ClaimType.MiddleLine.DisplayName());
         Assert.Equal("Bottom Line", ClaimType.BottomLine.DisplayName());
+        Assert.Equal("Four Corners", ClaimType.FourCorners.DisplayName());
         Assert.Equal("Full House", ClaimType.FullHouse.DisplayName());
     }
 }
