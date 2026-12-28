@@ -1,4 +1,4 @@
-﻿namespace Tambola
+namespace Tambola
 {
     partial class Form1
     {
@@ -29,82 +29,162 @@
         private void InitializeComponent()
         {
             components = new System.ComponentModel.Container();
-            lblCurrentNumber = new Label();
+            tlpMain = new TableLayoutPanel();
+            toolbar = new FlowLayoutPanel();
             btnDraw = new Button();
-            btnReset = new Button();
             chkAutoDraw = new CheckBox();
+            lblInterval = new Label();
+            nudInterval = new NumericUpDown();
+            btnReset = new Button();
+            panelGrid = new TableLayoutPanel();
+            lblCurrentNumber = new Label();
             autoDrawTimer = new System.Windows.Forms.Timer(components);
+            tlpMain.SuspendLayout();
+            toolbar.SuspendLayout();
+            ((System.ComponentModel.ISupportInitialize)nudInterval).BeginInit();
             SuspendLayout();
-            // 
-            // lblCurrentNumber
-            // 
-            lblCurrentNumber.AutoSize = true;
-            lblCurrentNumber.FlatStyle = FlatStyle.Popup;
-            lblCurrentNumber.Font = new Font("Segoe UI Black", 120F, FontStyle.Bold, GraphicsUnit.Point, 0);
-            lblCurrentNumber.ForeColor = SystemColors.MenuHighlight;
-            lblCurrentNumber.Location = new Point(1042, 272);
-            lblCurrentNumber.Name = "lblCurrentNumber";
-            lblCurrentNumber.Size = new Size(557, 318);
-            lblCurrentNumber.TabIndex = 0;
-            lblCurrentNumber.Text = "No.";
-            // 
+            //
+            // tlpMain
+            //
+            tlpMain.ColumnCount = 2;
+            tlpMain.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 65F));
+            tlpMain.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 35F));
+            tlpMain.Controls.Add(toolbar, 0, 0);
+            tlpMain.Controls.Add(panelGrid, 0, 1);
+            tlpMain.Controls.Add(lblCurrentNumber, 1, 1);
+            tlpMain.Dock = DockStyle.Fill;
+            tlpMain.Name = "tlpMain";
+            tlpMain.RowCount = 2;
+            tlpMain.RowStyles.Add(new RowStyle(SizeType.AutoSize));
+            tlpMain.RowStyles.Add(new RowStyle(SizeType.Percent, 100F));
+            tlpMain.TabIndex = 0;
+            //
+            // toolbar
+            //
+            tlpMain.SetColumnSpan(toolbar, 2);
+            toolbar.AutoSize = true;
+            toolbar.Controls.Add(btnDraw);
+            toolbar.Controls.Add(chkAutoDraw);
+            toolbar.Controls.Add(nudInterval);
+            toolbar.Controls.Add(lblInterval);
+            toolbar.Controls.Add(btnReset);
+            toolbar.Dock = DockStyle.Fill;
+            toolbar.Name = "toolbar";
+            toolbar.Padding = new Padding(8);
+            toolbar.TabIndex = 0;
+            //
             // btnDraw
-            // 
-            btnDraw.Location = new Point(21, 26);
+            //
+            btnDraw.AutoSize = true;
             btnDraw.Name = "btnDraw";
-            btnDraw.Size = new Size(206, 34);
-            btnDraw.TabIndex = 1;
+            btnDraw.Padding = new Padding(12, 4, 12, 4);
+            btnDraw.TabIndex = 0;
             btnDraw.Text = "Draw Number";
             btnDraw.UseVisualStyleBackColor = true;
             btnDraw.Click += btnDraw_Click;
-            // 
-            // btnReset
-            // 
-            btnReset.Location = new Point(620, 26);
-            btnReset.Name = "btnReset";
-            btnReset.Size = new Size(154, 34);
-            btnReset.TabIndex = 2;
-            btnReset.Text = " Reset Game";
-            btnReset.UseVisualStyleBackColor = true;
-            btnReset.Click += btnReset_Click;
-            // 
+            //
             // chkAutoDraw
-            // 
+            //
+            chkAutoDraw.AutoSize = true;
             chkAutoDraw.Font = new Font("Segoe UI", 9F, FontStyle.Bold);
-            chkAutoDraw.Location = new Point(311, 29);
+            chkAutoDraw.Margin = new Padding(24, 8, 3, 3);
             chkAutoDraw.Name = "chkAutoDraw";
-            chkAutoDraw.Size = new Size(229, 31);
-            chkAutoDraw.TabIndex = 5;
-            chkAutoDraw.Text = "Auto Draw (10s)\n\n";
+            chkAutoDraw.TabIndex = 1;
+            chkAutoDraw.Text = "Auto Draw every";
             chkAutoDraw.UseVisualStyleBackColor = true;
             chkAutoDraw.CheckedChanged += ChkAutoDraw_CheckedChanged;
-            // 
+            //
+            // nudInterval
+            //
+            nudInterval.Margin = new Padding(3, 7, 3, 3);
+            nudInterval.Maximum = new decimal(new int[] { 60, 0, 0, 0 });
+            nudInterval.Minimum = new decimal(new int[] { 2, 0, 0, 0 });
+            nudInterval.Name = "nudInterval";
+            nudInterval.Size = new Size(60, 27);
+            nudInterval.TabIndex = 2;
+            nudInterval.Value = new decimal(new int[] { 10, 0, 0, 0 });
+            nudInterval.ValueChanged += NudInterval_ValueChanged;
+            //
+            // lblInterval
+            //
+            lblInterval.AutoSize = true;
+            lblInterval.Margin = new Padding(3, 10, 3, 0);
+            lblInterval.Name = "lblInterval";
+            lblInterval.TabIndex = 3;
+            lblInterval.Text = "seconds";
+            //
+            // btnReset
+            //
+            btnReset.AutoSize = true;
+            btnReset.Margin = new Padding(24, 3, 3, 3);
+            btnReset.Name = "btnReset";
+            btnReset.Padding = new Padding(12, 4, 12, 4);
+            btnReset.TabIndex = 4;
+            btnReset.Text = "Reset Game";
+            btnReset.UseVisualStyleBackColor = true;
+            btnReset.Click += btnReset_Click;
+            //
+            // panelGrid
+            //
+            panelGrid.BackColor = Color.LightGray;
+            panelGrid.ColumnCount = 10;
+            panelGrid.Dock = DockStyle.Fill;
+            panelGrid.Name = "panelGrid";
+            panelGrid.RowCount = 9;
+            panelGrid.TabIndex = 1;
+            for (int i = 0; i < 10; i++)
+            {
+                panelGrid.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 10F));
+            }
+            for (int i = 0; i < 9; i++)
+            {
+                panelGrid.RowStyles.Add(new RowStyle(SizeType.Percent, 100F / 9F));
+            }
+            //
+            // lblCurrentNumber
+            //
+            lblCurrentNumber.Dock = DockStyle.Fill;
+            lblCurrentNumber.Font = new Font("Segoe UI Black", 96F, FontStyle.Bold, GraphicsUnit.Point, 0);
+            lblCurrentNumber.ForeColor = SystemColors.MenuHighlight;
+            lblCurrentNumber.Name = "lblCurrentNumber";
+            lblCurrentNumber.TabIndex = 2;
+            lblCurrentNumber.Text = "Ready!";
+            lblCurrentNumber.TextAlign = ContentAlignment.MiddleCenter;
+            //
             // autoDrawTimer
-            // 
+            //
             autoDrawTimer.Interval = 10000;
             autoDrawTimer.Tick += AutoDrawTimer_Tick;
-            // 
+            //
             // Form1
-            // 
-            AutoScaleDimensions = new SizeF(10F, 25F);
+            //
+            AutoScaleDimensions = new SizeF(8F, 20F);
             AutoScaleMode = AutoScaleMode.Font;
-            ClientSize = new Size(1718, 920);
-            Controls.Add(chkAutoDraw);
-            Controls.Add(btnReset);
-            Controls.Add(btnDraw);
-            Controls.Add(lblCurrentNumber);
+            ClientSize = new Size(1280, 800);
+            Controls.Add(tlpMain);
+            MinimumSize = new Size(900, 600);
             Name = "Form1";
-            Text = "Form1";
+            StartPosition = FormStartPosition.CenterScreen;
+            Text = "Tambola";
+            tlpMain.ResumeLayout(false);
+            tlpMain.PerformLayout();
+            toolbar.ResumeLayout(false);
+            toolbar.PerformLayout();
+            ((System.ComponentModel.ISupportInitialize)nudInterval).EndInit();
             ResumeLayout(false);
-            PerformLayout();
         }
 
         #endregion
 
+        private TableLayoutPanel tlpMain;
+        private FlowLayoutPanel toolbar;
         private Label lblCurrentNumber;
         private Button btnDraw;
         private Button btnReset;
         private CheckBox chkAutoDraw;
+        private Label lblInterval;
+        private NumericUpDown nudInterval;
+        private TableLayoutPanel panelGrid;
         private System.Windows.Forms.Timer autoDrawTimer;
     }
 }
