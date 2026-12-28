@@ -39,8 +39,12 @@ namespace Tambola
             btnReset = new Button();
             panelGrid = new TableLayoutPanel();
             lblCurrentNumber = new Label();
+            tlpRight = new TableLayoutPanel();
+            lblRecentTitle = new Label();
+            tlpRecent = new TableLayoutPanel();
             autoDrawTimer = new System.Windows.Forms.Timer(components);
             tlpMain.SuspendLayout();
+            tlpRight.SuspendLayout();
             toolbar.SuspendLayout();
             ((System.ComponentModel.ISupportInitialize)nudInterval).BeginInit();
             SuspendLayout();
@@ -52,7 +56,7 @@ namespace Tambola
             tlpMain.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 35F));
             tlpMain.Controls.Add(toolbar, 0, 0);
             tlpMain.Controls.Add(panelGrid, 0, 1);
-            tlpMain.Controls.Add(lblCurrentNumber, 1, 1);
+            tlpMain.Controls.Add(tlpRight, 1, 1);
             tlpMain.Dock = DockStyle.Fill;
             tlpMain.Name = "tlpMain";
             tlpMain.RowCount = 2;
@@ -161,6 +165,44 @@ namespace Tambola
             lblCurrentNumber.Text = "Ready!";
             lblCurrentNumber.TextAlign = ContentAlignment.MiddleCenter;
             //
+            // tlpRight
+            //
+            tlpRight.ColumnCount = 1;
+            tlpRight.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100F));
+            tlpRight.Controls.Add(lblCurrentNumber, 0, 0);
+            tlpRight.Controls.Add(lblRecentTitle, 0, 1);
+            tlpRight.Controls.Add(tlpRecent, 0, 2);
+            tlpRight.Dock = DockStyle.Fill;
+            tlpRight.Name = "tlpRight";
+            tlpRight.RowCount = 3;
+            tlpRight.RowStyles.Add(new RowStyle(SizeType.Percent, 70F));
+            tlpRight.RowStyles.Add(new RowStyle(SizeType.AutoSize));
+            tlpRight.RowStyles.Add(new RowStyle(SizeType.Percent, 30F));
+            tlpRight.TabIndex = 2;
+            //
+            // lblRecentTitle
+            //
+            lblRecentTitle.AutoSize = true;
+            lblRecentTitle.Dock = DockStyle.Fill;
+            lblRecentTitle.Font = new Font("Segoe UI", 11F, FontStyle.Bold);
+            lblRecentTitle.Name = "lblRecentTitle";
+            lblRecentTitle.TabIndex = 1;
+            lblRecentTitle.Text = "Previous numbers";
+            lblRecentTitle.TextAlign = ContentAlignment.MiddleCenter;
+            //
+            // tlpRecent
+            //
+            tlpRecent.ColumnCount = 5;
+            for (int i = 0; i < 5; i++)
+            {
+                tlpRecent.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 20F));
+            }
+            tlpRecent.Dock = DockStyle.Fill;
+            tlpRecent.Name = "tlpRecent";
+            tlpRecent.RowCount = 1;
+            tlpRecent.RowStyles.Add(new RowStyle(SizeType.Percent, 100F));
+            tlpRecent.TabIndex = 2;
+            //
             // autoDrawTimer
             //
             autoDrawTimer.Interval = 10000;
@@ -178,6 +220,8 @@ namespace Tambola
             Text = "Tambola";
             tlpMain.ResumeLayout(false);
             tlpMain.PerformLayout();
+            tlpRight.ResumeLayout(false);
+            tlpRight.PerformLayout();
             toolbar.ResumeLayout(false);
             toolbar.PerformLayout();
             ((System.ComponentModel.ISupportInitialize)nudInterval).EndInit();
@@ -196,6 +240,9 @@ namespace Tambola
         private Label lblHints;
         private NumericUpDown nudInterval;
         private TableLayoutPanel panelGrid;
+        private TableLayoutPanel tlpRight;
+        private Label lblRecentTitle;
+        private TableLayoutPanel tlpRecent;
         private System.Windows.Forms.Timer autoDrawTimer;
     }
 }

@@ -14,14 +14,19 @@ namespace Tambola
         private bool bigScreen;
         private FormBorderStyle borderStyleBeforeBigScreen;
         private FormWindowState windowStateBeforeBigScreen;
+        private const int RecentCount = 5;
+
+        private readonly List<Label> recentLabels = new();
         private Font? gridFont;
         private Font? currentNumberFont;
+        private Font? recentFont;
 
         public Form1()
         {
             InitializeComponent();
             InitializeSpeech();
             GenerateGrid();
+            GenerateRecentStrip();
             ResetGame();
             ApplyTheme();
             UpdateTitle();
@@ -29,14 +34,17 @@ namespace Tambola
             panelGrid.SizeChanged += (_, _) => UpdateGridFont();
             lblCurrentNumber.SizeChanged += (_, _) => UpdateCurrentNumberFont();
             lblCurrentNumber.TextChanged += (_, _) => UpdateCurrentNumberFont();
+            tlpRecent.SizeChanged += (_, _) => UpdateRecentFont();
             UpdateGridFont();
             UpdateCurrentNumberFont();
+            UpdateRecentFont();
 
             FormClosed += (_, _) =>
             {
                 synthesizer?.Dispose();
                 gridFont?.Dispose();
                 currentNumberFont?.Dispose();
+                recentFont?.Dispose();
             };
             Shown += async (_, _) => await UpdateService.CheckForUpdatesAsync(this);
         }
@@ -77,6 +85,44 @@ namespace Tambola
             }
         }
 
+        private void GenerateRecentStrip()
+        {
+            tlpRecent.Controls.Clear();
+            recentLabels.Clear();
+
+            for (int i = 0; i < RecentCount; i++)
+            {
+                var lbl = new Label
+                {
+                    Dock = DockStyle.Fill,
+                    BorderStyle = BorderStyle.FixedSingle,
+                    TextAlign = ContentAlignment.MiddleCenter,
+                    Margin = new Padding(2)
+                };
+
+                tlpRecent.Controls.Add(lbl, i, 0);
+                recentLabels.Add(lbl);
+            }
+        }
+
+        /// <summary>Shows the numbers drawn before the current one, most recent first.</summary>
+        private void UpdateRecentStrip()
+        {
+            IReadOnlyList<int> previous = drawer.Previous(RecentCount);
+
+            for (int i = 0; i < recentLabels.Count; i++)
+            {
+                Label label = recentLabels[i];
+                bool filled = i < previous.Count;
+
+                label.Text = filled ? previous[i].ToString() : string.Empty;
+                label.BackColor = filled ? Color.Orange : EmptyCellColor();
+                label.ForeColor = filled ? Color.White : ForeColor;
+            }
+        }
+
+        private Color EmptyCellColor() => darkTheme ? Color.FromArgb(52, 52, 60) : Color.White;
+
         private void ResetGame()
         {
             drawer.Reset();
@@ -92,6 +138,8 @@ namespace Tambola
             {
                 StyleCell(number, label);
             }
+
+            UpdateRecentStrip();
         }
 
         /// <summary>Resets after confirming, so a stray key press can't wipe a game in progress.</summary>
@@ -142,6 +190,7 @@ namespace Tambola
 
             lblCurrentNumber.Text = drawn.ToString();
             StyleCell(drawn, numberLabels[drawn]);
+            UpdateRecentStrip();
 
             if (!muted)
             {
@@ -264,6 +313,8 @@ namespace Tambola
             {
                 StyleCell(number, label);
             }
+
+            UpdateRecentStrip();
         }
 
         private void StyleCell(int number, Label label)
@@ -289,28 +340,36 @@ namespace Tambola
         {
             float cell = Math.Min(panelGrid.Width / 10f, panelGrid.Height / 9f);
             float size = Math.Max(10f, cell * 0.38f);
-            SetFont(ref gridFont, size, FontStyle.Bold, "Segoe UI", numberLabels.Values);
+            SetFont("grid", ref gridFont, size, FontStyle.Bold, "Segoe UI", numberLabels.Values);
+        }
+
+        private void UpdateRecentFont()
+        {
+            float cell = Math.Min(tlpRecent.Width / (float)RecentCount, tlpRecent.Height);
+            float size = Math.Max(10f, cell * 0.45f);
+            SetFont("recent", ref recentFont, size, FontStyle.Bold, "Segoe UI", recentLabels);
         }
 
         private void UpdateCurrentNumberFont()
         {
             int chars = Math.Max(3, lblCurrentNumber.Text.Length);
             float size = Math.Min(lblCurrentNumber.Height * 0.5f, lblCurrentNumber.Width / (chars * 0.75f));
-            SetFont(ref currentNumberFont, Math.Max(24f, size), FontStyle.Bold, "Segoe UI Black", [lblCurrentNumber]);
+            SetFont("current", ref currentNumberFont, Math.Max(24f, size), FontStyle.Bold, "Segoe UI Black", [lblCurrentNumber]);
         }
 
-        private bool updatingFonts;
+        private readonly HashSet<string> fontsBeingUpdated = new();
 
-        private void SetFont(ref Font? field, float pixelSize, FontStyle style, string family, IEnumerable<Label> targets)
+        private void SetFont(string key, ref Font? field, float pixelSize, FontStyle style, string family, IEnumerable<Label> targets)
         {
             // Changing a label's font triggers layout, which can raise SizeChanged and re-enter this
-            // method mid-loop. A nested call would dispose a font the outer loop is still assigning.
-            if (updatingFonts || (field is not null && Math.Abs(field.Size - pixelSize) < 0.5f))
+            // method for the same font mid-loop. A nested call would dispose a font the outer loop is
+            // still assigning. The guard is per font so different fonts can still update independently.
+            if (fontsBeingUpdated.Contains(key) || (field is not null && Math.Abs(field.Size - pixelSize) < 0.5f))
             {
                 return;
             }
 
-            updatingFonts = true;
+            fontsBeingUpdated.Add(key);
             try
             {
                 var oldFont = field;
@@ -326,7 +385,7 @@ namespace Tambola
             }
             finally
             {
-                updatingFonts = false;
+                fontsBeingUpdated.Remove(key);
             }
         }
     }
