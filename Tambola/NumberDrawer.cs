@@ -34,6 +34,29 @@ public sealed class NumberDrawer
         drawn.Clear();
     }
 
+    /// <summary>
+    /// Restores a game in progress from the numbers already drawn, in order. The numbers not yet drawn are
+    /// shuffled afresh. Returns false (and changes nothing) if the list isn't a valid set of draws.
+    /// </summary>
+    public bool Restore(IReadOnlyList<int> drawnInOrder)
+    {
+        bool valid = drawnInOrder.All(n => n is >= 1 and <= MaxNumber)
+            && drawnInOrder.Distinct().Count() == drawnInOrder.Count;
+        if (!valid)
+        {
+            return false;
+        }
+
+        int[] rest = Enumerable.Range(1, MaxNumber).Except(drawnInOrder).ToArray();
+        Random.Shared.Shuffle(rest);
+
+        remaining.Clear();
+        remaining.AddRange(rest);
+        drawn.Clear();
+        drawn.AddRange(drawnInOrder);
+        return true;
+    }
+
     /// <summary>Draws the next number; returns false when all numbers have been drawn.</summary>
     public bool TryDraw(out int number)
     {

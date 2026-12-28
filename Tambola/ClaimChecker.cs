@@ -8,6 +8,8 @@ public enum ClaimType
     TopLine,
     MiddleLine,
     BottomLine,
+    /// <summary>The first and last number of the top row and of the bottom row have all been called.</summary>
+    FourCorners,
     /// <summary>All 15 numbers on the ticket have been called.</summary>
     FullHouse,
 }
@@ -20,6 +22,7 @@ public static class ClaimTypeExtensions
         ClaimType.TopLine => "Top Line",
         ClaimType.MiddleLine => "Middle Line",
         ClaimType.BottomLine => "Bottom Line",
+        ClaimType.FourCorners => "Four Corners",
         ClaimType.FullHouse => "Full House",
         _ => claim.ToString(),
     };
@@ -98,9 +101,18 @@ public static class ClaimChecker
         ClaimType.TopLine => ticket.RowNumbers(0),
         ClaimType.MiddleLine => ticket.RowNumbers(1),
         ClaimType.BottomLine => ticket.RowNumbers(2),
+        ClaimType.FourCorners => CornerNumbers(ticket),
         ClaimType.FullHouse => ticket.Numbers.ToList(),
         _ => throw new ArgumentOutOfRangeException(nameof(claim), claim, "Unknown claim type."),
     };
+
+    /// <summary>The first and last numbers of the top row and of the bottom row.</summary>
+    private static IReadOnlyList<int> CornerNumbers(Ticket ticket)
+    {
+        IReadOnlyList<int> top = ticket.RowNumbers(0);
+        IReadOnlyList<int> bottom = ticket.RowNumbers(Ticket.RowCount - 1);
+        return [top[0], top[^1], bottom[0], bottom[^1]];
+    }
 
     private static bool IsSatisfied(IReadOnlyList<int>? required, HashSet<int> marked) =>
         required is null ? marked.Count >= EarlyFiveCount : required.All(marked.Contains);
