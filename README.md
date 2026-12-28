@@ -64,12 +64,18 @@ dotnet test
 
 ## Releasing
 
-Push a version tag; GitHub Actions tests, builds a self-contained installer with [Velopack](https://velopack.io), and publishes it to GitHub Releases:
+GitHub Actions tests the code, builds a self-contained installer with [Velopack](https://velopack.io), and publishes it to GitHub Releases. Start it either way:
+
+**In the browser (no git needed):** open the repo's **Actions** tab, choose **Release** in the left list, click **Run workflow**, type the new version (for example `1.0.1`, without a leading `v`) and run it. It must be run from the `master` branch, and it stops if that version already exists. The workflow creates the `v1.0.1` tag and the release for you.
+
+**From a terminal:** push a version tag.
 
 ```powershell
-git tag v1.0.0
-git push origin v1.0.0
+git tag v1.0.1
+git push origin v1.0.1
 ```
+
+Either way, installed copies of the app find the new release the next time they start and offer to update.
 
 ## Project layout
 

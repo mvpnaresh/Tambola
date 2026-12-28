@@ -1,11 +1,18 @@
 name: Release
 
-# Publishes an installer to GitHub Releases when a version tag is pushed, e.g.:
-#   git tag v1.0.0 && git push origin v1.0.0
+# Publishes an installer to GitHub Releases. There are two ways to start it:
+#   1. In the browser: Actions tab > Release > Run workflow > enter a version such as 1.0.1
+#   2. From a terminal: git tag v1.0.1 && git push origin v1.0.1
 
 on:
   push:
     tags: ['v*']
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'Version to release, such as 1.0.1 (without a leading "v")'
+        required: true
+        type: string
 
 permissions:
   contents: write
@@ -14,7 +21,44 @@ jobs:
   release:
     runs-on: windows-latest
     steps:
+      - name: Only release from master when started by hand
+        if: github.event_name == 'workflow_dispatch' && github.ref != 'refs/heads/master'
+        shell: bash
+        run: |
+          echo "::error::Run this workflow from the master branch (it was started from ${GITHUB_REF_NAME})."
+          exit 1
+
       - uses: actions/checkout@v4
+
+      - name: Work out the version
+        id: version
+        shell: bash
+        env:
+          EVENT: ${{ github.event_name }}
+          INPUT_VERSION: ${{ inputs.version }}
+        run: |
+          if [ "$EVENT" = "workflow_dispatch" ]; then
+            version="$INPUT_VERSION"
+          else
+            version="$GITHUB_REF_NAME"
+          fi
+          version="${version#v}"
+          if ! [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.]+)?$ ]]; then
+            echo "::error::The version must look like 1.2.3 (got '$version')."
+            exit 1
+          fi
+          echo "value=$version" >> "$GITHUB_OUTPUT"
+
+      - name: Make sure this version has not been released already
+        if: github.event_name == 'workflow_dispatch'
+        shell: bash
+        env:
+          VERSION: ${{ steps.version.outputs.value }}
+        run: |
+          if git ls-remote --exit-code --tags origin "refs/tags/v${VERSION}" > /dev/null 2>&1; then
+            echo "::error::Version ${VERSION} already exists. Pick a new version number."
+            exit 1
+          fi
 
       - uses: actions/setup-dotnet@v4
         with:
@@ -22,11 +66,6 @@ jobs:
 
       - name: Test
         run: dotnet test --configuration Release
-
-      - name: Get version from tag
-        id: version
-        shell: bash
-        run: echo "value=${GITHUB_REF_NAME#v}" >> "$GITHUB_OUTPUT"
 
       - name: Publish (self-contained, win-x64)
         run: >
@@ -60,6 +99,7 @@ jobs:
           --repoUrl "${{ github.server_url }}/${{ github.repository }}"
           --token "${{ secrets.GITHUB_TOKEN }}"
           --outputDir Releases
-          --tag ${{ github.ref_name }}
+          --tag v${{ steps.version.outputs.value }}
+          --targetCommitish ${{ github.sha }}
           --releaseName "Tambola ${{ steps.version.outputs.value }}"
           --publish
