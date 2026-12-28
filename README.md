@@ -11,6 +11,7 @@ A Windows desktop number caller for Tambola (Housie/Bingo), built with WinForms 
 - Optional auto-draw with a configurable interval (2–60 seconds)
 - **Pause** freezes the whole game (manual and auto draws) while you check a claim, with a "PAUSED" banner on screen; **Undo** takes back an accidental draw
 - **Ticket generator** (`Tickets...` button or `T`): creates valid standard Tambola tickets (3×9, five numbers per row, column ranges 1–9 … 80–90). Tickets come in sets of six that together use every number 1–90 exactly once, and can be exported as a print-ready web page (six tickets per A4 page; print or save as PDF from the browser)
+- **Claim checking** (`Check claim...` button or `C`): enter a player's ticket number and the prize they claim (Early Five, Top/Middle/Bottom Line, Full House). The app shows their ticket with the called numbers highlighted and says whether the claim is valid, which numbers are missing if not, and which call completed it, so a late claim is easy to spot. A valid claim can be awarded; each prize can be awarded only once per game
 - "Previous numbers" strip under the current number, showing the last 5 calls so nobody misses one
 - Resizable window; numbers scale with the window
 - Big-screen mode (borderless fullscreen, controls hidden) and a dark theme, for projectors and TVs
@@ -27,6 +28,7 @@ A Windows desktop number caller for Tambola (Housie/Bingo), built with WinForms 
 | `D` | Toggle dark theme |
 | `P` | Turn called-out phrases on/off |
 | `T` | Open the ticket generator |
+| `C` | Check a claim against a ticket |
 | `M` | Mute/unmute sound and speech |
 | `F11` | Toggle big-screen mode (`Esc` also exits it) |
 
@@ -64,5 +66,5 @@ git push origin v1.0.0
 
 ## Project layout
 
-- `Tambola/` – the WinForms app (`NumberDrawer` holds the game logic, `NumberCalls` the called-out phrases, `Ticket`/`TicketGenerator`/`TicketHtml` the tickets, `Form1` is the UI)
+- `Tambola/` – the WinForms app (`NumberDrawer` holds the game logic, `NumberCalls` the called-out phrases, `Ticket`/`TicketGenerator`/`TicketHtml` the tickets, `ClaimChecker`/`PrizeLog` the claim rules, `Form1` is the UI)
 - `Tambola.Tests/` – xUnit tests for the game logic, phrases and tickets

@@ -20,10 +20,18 @@ internal sealed class TicketsForm : Form
     private readonly Label lblInfo = new() { AutoSize = true, Margin = new Padding(16, 10, 3, 0) };
     private readonly FlowLayoutPanel ticketsPanel = new() { Dock = DockStyle.Fill, AutoScroll = true, BackColor = Color.LightGray };
 
-    private IReadOnlyList<Ticket> tickets = [];
+    private IReadOnlyList<Ticket> tickets;
 
-    public TicketsForm()
+    /// <summary>The tickets shown when the window was closed (the same list if nothing was generated).</summary>
+    [System.ComponentModel.Browsable(false)]
+    [System.ComponentModel.DesignerSerializationVisibility(System.ComponentModel.DesignerSerializationVisibility.Hidden)]
+    public IReadOnlyList<Ticket> Tickets => tickets;
+
+    /// <param name="existing">Tickets generated earlier; they are shown straight away so they aren't lost.</param>
+    public TicketsForm(IReadOnlyList<Ticket> existing)
     {
+        tickets = existing;
+
         Text = "Tambola tickets";
         StartPosition = FormStartPosition.CenterParent;
         ClientSize = new Size(1040, 720);
@@ -44,12 +52,22 @@ internal sealed class TicketsForm : Form
         AcceptButton = btnGenerate;
 
         lblInfo.Text = "Tickets come in sets of 6 that use every number 1-90 exactly once.";
+
+        if (tickets.Count > 0)
+        {
+            nudCount.Value = Math.Clamp(tickets.Count, (int)nudCount.Minimum, (int)nudCount.Maximum);
+            DisplayTickets();
+        }
     }
 
     private void GenerateTickets()
     {
         tickets = new TicketGenerator().Generate((int)nudCount.Value);
+        DisplayTickets();
+    }
 
+    private void DisplayTickets()
+    {
         ticketsPanel.SuspendLayout();
         foreach (Control old in ticketsPanel.Controls.Cast<Control>().ToList())
         {
